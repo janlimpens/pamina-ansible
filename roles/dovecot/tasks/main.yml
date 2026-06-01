@@ -1,0 +1,118 @@
+---
+- name: Install Dovecot
+  apt:
+    name:
+      - dovecot-core
+      - dovecot-imapd
+      - dovecot-lmtpd
+    state: present
+
+- name: Configure main dovecot.conf
+  copy:
+    dest: /etc/dovecot/dovecot.conf
+    content: |
+      dovecot_config_version = 2.4.0
+      dovecot_storage_version = 2.4.0
+      protocols = imap lmtp
+      listen = * ::
+      !include conf.d/*.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart dovecot
+
+- name: Configure 10-auth.conf (passwd-file only)
+  copy:
+    dest: /etc/dovecot/conf.d/10-auth.conf
+    content: |
+      auth_mechanisms = plain login
+      auth_allow_cleartext = yes
+      !include auth-passwdfile.conf.ext
+    owner: root
+    group: dovecot
+    mode: "0640"
+  notify: restart dovecot
+
+- name: Configure 10-mail.conf
+  copy:
+    dest: /etc/dovecot/conf.d/10-mail.conf
+    content: |
+      mail_driver = maildir
+      mail_uid = {{ mail_uid }}
+      mail_gid = {{ mail_gid }}
+    owner: root
+    group: dovecot
+    mode: "0640"
+  notify: restart dovecot
+
+- name: Configure 10-master.conf (LMTP + auth + IMAP)
+  copy:
+    dest: /etc/dovecot/conf.d/10-master.conf
+    content: |
+      service lmtp {
+        unix_listener {{ dovecot_lmtp_socket }} {
+          mode = 0600
+          user = postfix
+          group = postfix
+        }
+      }
+      service imap-login {
+        inet_listener imap { port = 143 }
+      }
+      service auth {
+        unix_listener {{ dovecot_auth_socket }} {
+          mode = 0660
+          user = postfix
+          group = postfix
+        }
+      }
+    owner: root
+    group: dovecot
+    mode: "0640"
+  notify: restart dovecot
+
+- name: Configure auth-passwdfile.conf.ext
+  copy:
+    dest: /etc/dovecot/conf.d/auth-passwdfile.conf.ext
+    content: |
+      passdb passwd-file {
+        default_password_scheme = SHA512-CRYPT
+        auth_username_format = %{user|lower}
+        passwd_file_path = /etc/dovecot/users
+      }
+      userdb passwd-file {
+        auth_username_format = %{user|lower}
+        passwd_file_path = /etc/dovecot/users
+      }
+    owner: root
+    group: dovecot
+    mode: "0640"
+  notify: restart dovecot
+
+- name: Configure 20-lmtp.conf
+  copy:
+    dest: /etc/dovecot/conf.d/20-lmtp.conf
+    content: |
+      protocol lmtp {
+        auth_username_format = %{user|lower}
+      }
+    owner: root
+    group: dovecot
+    mode: "0640"
+  notify: restart dovecot
+
+- name: Generate Dovecot user password file
+  template:
+    src: dovecot-users.j2
+    dest: /etc/dovecot/users
+    owner: root
+    group: dovecot
+    mode: "0640"
+  notify: restart dovecot
+  when: dovecot_users | length > 0
+
+- name: Start and enable Dovecot
+  systemd:
+    name: dovecot
+    state: started
+    enabled: yes

@@ -1,0 +1,52 @@
+---
+- name: Install Node.js
+  apt:
+    name: nodejs
+    state: present
+  when: ansible_os_family == "Debian"
+
+- name: Create Vestige data directory
+  file:
+    path: "{{ vestige_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install Vestige MCP server
+  npm:
+    name: vestige-mcp-server
+    global: yes
+    state: present
+
+- name: Create Vestige systemd service
+  copy:
+    dest: /etc/systemd/system/vestige.service
+    content: |
+      [Unit]
+      Description=Vestige Memory Server
+      After=network.target
+
+      [Service]
+      Type=simple
+      ExecStart=/usr/bin/vestige-mcp --http --http-port {{ vestige_port }}
+      Environment=VESTIGE_DASHBOARD_ENABLED=true
+      {% if vault_vestige_auth_token is defined and vault_vestige_auth_token != 'CHANGEME' %}
+      Environment=VESTIGE_AUTH_TOKEN={{ vault_vestige_auth_token }}
+      {% endif %}
+      Restart=always
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart vestige
+
+- name: Start and enable Vestige
+  systemd:
+    name: vestige
+    state: started
+    enabled: yes
+    daemon_reload: yes

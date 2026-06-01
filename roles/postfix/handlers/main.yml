@@ -1,0 +1,11 @@
+---
+- name: restart postfix
+  systemd:
+    name: postfix
+    state: restarted
+
+- name: rebuild vmailbox
+  command: postmap /etc/postfix/vmailbox
+
+- name: rebuild virtual
+  command: postmap /etc/postfix/virtual

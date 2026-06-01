@@ -1,0 +1,12 @@
+---
+# Pamina Mail Server — reproducible setup
+# Run: ansible-playbook -i inventory.ini setup.yml
+
+- name: System setup
+  hosts: pamina
+  roles:
+    - common
+    - postfix
+    - dovecot
+    - vestige
+    - pamina

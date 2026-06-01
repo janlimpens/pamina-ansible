@@ -1,0 +1,18 @@
+---
+# Secrets — create vault.yml from this template:
+#   cp vault.yml.example vault.yml
+#   ansible-vault encrypt vault.yml
+#
+# Generate passwords:
+#   openssl rand -base64 16
+# Generate Dovecot hashes (on a machine with dovecot installed):
+#   doveadm pw -s SHA512-CRYPT -p "your-password"
+
+vault_deepseek_api_key: "sk-CHANGEME"
+vault_vestige_auth_token: "CHANGEME"
+
+dovecot_users:
+  "papageno@pamina.limpens.com": "{SHA512-CRYPT}CHANGEME"
+  "tamino@pamina.limpens.com": "{SHA512-CRYPT}CHANGEME"
+  "sarastro@pamina.limpens.com": "{SHA512-CRYPT}CHANGEME"
+  "jan@pamina.limpens.com": "{SHA512-CRYPT}CHANGEME"

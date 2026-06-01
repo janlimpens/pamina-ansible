@@ -1,0 +1,61 @@
+---
+- name: Install base packages
+  apt:
+    name:
+      - curl
+      - gnupg
+      - ufw
+      - certbot
+    state: present
+    update_cache: yes
+
+- name: Configure firewall
+  ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - "22" # SSH
+    - "25" # SMTP
+    - "587" # SMTP Submission
+    - "143" # IMAP
+    - "993" # IMAPS
+    - "80" # HTTP (certbot)
+    - "443" # HTTPS
+
+- name: Enable firewall
+  ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
+
+- name: Create mail group
+  group:
+    name: pamina
+    gid: "{{ mail_gid }}"
+    state: present
+
+- name: Create mail base directory
+  file:
+    path: "{{ mail_base }}"
+    state: directory
+    owner: "{{ mail_uid }}"
+    group: "{{ mail_gid }}"
+    mode: "0755"
+
+- name: Create domain directory
+  file:
+    path: "{{ mail_base }}/{{ mail_domain }}"
+    state: directory
+    owner: "{{ mail_uid }}"
+    group: "{{ mail_gid }}"
+    mode: "0755"
+
+- name: Create maildir homes for each user
+  file:
+    path: "{{ item.home }}"
+    state: directory
+    owner: "{{ item.uid }}"
+    group: "{{ item.gid }}"
+    mode: "0750"
+  loop: "{{ mail_users }}"

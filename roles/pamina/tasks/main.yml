@@ -1,0 +1,57 @@
+---
+- name: Clone pamina repository
+  git:
+    repo: "{{ pamina_git_repo | default('https://github.com/janlimpens/pamina.git') }}"
+    dest: "{{ pamina_path }}"
+    version: "{{ pamina_git_version | default('main') }}"
+    force: yes
+  notify: restart pamina-papageno
+
+- name: Install npm packages
+  npm:
+    path: "{{ pamina_path }}"
+    state: present
+
+- name: Deploy config.json template
+  template:
+    src: config.json.j2
+    dest: "{{ pamina_path }}/config.json"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Create pamina-papageno systemd service
+  copy:
+    dest: /etc/systemd/system/pamina-papageno.service
+    content: |
+      [Unit]
+      Description=Pamina Papageno Agent Daemon
+      After=vestige.service dovecot.service postfix.service
+
+      [Service]
+      Type=simple
+      WorkingDirectory={{ pamina_path }}
+      Environment=VESTIGE_TOKEN={{ vault_vestige_auth_token | default('') }}
+      ExecStart=/usr/bin/node agent-daemon.js papageno
+      Restart=always
+      RestartSec=10
+      StandardOutput=append:/var/log/pamina-papageno.log
+      StandardError=append:/var/log/pamina-papageno.log
+
+      [Install]
+      WantedBy=multi-user.target
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart pamina-papageno
+
+- name: Enable pamina-papageno
+  systemd:
+    name: pamina-papageno
+    enabled: yes
+    daemon_reload: yes
+
+- name: Start pamina-papageno
+  systemd:
+    name: pamina-papageno
+    state: started

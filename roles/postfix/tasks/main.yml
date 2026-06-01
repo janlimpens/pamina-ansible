@@ -1,0 +1,49 @@
+---
+- name: Install Postfix
+  apt:
+    name:
+      - postfix
+      - postfix-pcre
+    state: present
+
+- name: Configure Postfix main.cf
+  postconf:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+  loop:
+    - { name: myhostname, value: "{{ postfix_hostname }}" }
+    - { name: mydomain, value: "{{ mail_domain }}" }
+    - { name: myorigin, value: "$mydomain" }
+    - { name: inet_interfaces, value: "all" }
+    - { name: mydestination, value: "localhost, localhost.localdomain" }
+    - { name: virtual_mailbox_domains, value: "{{ mail_domain }}" }
+    - { name: virtual_mailbox_maps, value: "hash:/etc/postfix/vmailbox" }
+    - { name: virtual_transport, value: "lmtp:unix:private/dovecot-lmtp" }
+    - { name: virtual_alias_maps, value: "hash:/etc/postfix/virtual" }
+    - { name: smtpd_sasl_type, value: "dovecot" }
+    - { name: smtpd_sasl_path, value: "private/auth" }
+    - { name: smtpd_sasl_auth_enable, value: "yes" }
+    - { name: smtpd_tls_security_level, value: "may" }
+    - {
+        name: smtpd_relay_restrictions,
+        value: "permit_mynetworks, permit_sasl_authenticated, defer_unauth_destination",
+      }
+  notify: restart postfix
+
+- name: Create vmailbox map
+  template:
+    src: vmailbox.j2
+    dest: /etc/postfix/vmailbox
+    owner: root
+    group: root
+    mode: "0644"
+  notify: rebuild vmailbox
+
+- name: Create empty virtual alias map
+  copy:
+    dest: /etc/postfix/virtual
+    content: ""
+    owner: root
+    group: root
+    mode: "0644"
+  notify: rebuild virtual

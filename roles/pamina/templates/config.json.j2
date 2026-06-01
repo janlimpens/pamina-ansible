@@ -1,0 +1,21 @@
+{
+  "deepseekKey": "{{ deepseek_api_key }}",
+  "model": "deepseek-chat",
+  "userEmail": "{{ pamina_user_email }}",
+  "imap": {
+    "host": "localhost",
+    "port": 143
+  },
+  "smtp": {
+    "host": "localhost",
+    "port": 25
+  },
+  "agents": {
+{% for user in mail_users if user.name in ['papageno', 'tamino', 'sarastro'] %}
+    "{{ user.name }}": {
+      "email": "{{ user.email }}",
+      "password": "PLACEHOLDER"
+    }{% if not loop.last %},{% endif %}
+{% endfor %}
+  }
+}

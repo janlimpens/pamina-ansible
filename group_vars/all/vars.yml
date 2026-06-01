@@ -1,0 +1,62 @@
+---
+# Mail domain configuration
+mail_domain: pamina.limpens.com
+mail_base: /var/mail/vhosts
+mail_uid: 5000
+mail_gid: 5000
+
+# Users with uid/gid/home per user
+# Passwords are NOT stored here — see vault.yml.example
+mail_users:
+  - name: papageno
+    email: "papageno@{{ mail_domain }}"
+    uid: 5000
+    gid: 5000
+    home: "{{ mail_base }}/{{ mail_domain }}/papageno"
+  - name: tamino
+    email: "tamino@{{ mail_domain }}"
+    uid: 5000
+    gid: 5000
+    home: "{{ mail_base }}/{{ mail_domain }}/tamino"
+  - name: sarastro
+    email: "sarastro@{{ mail_domain }}"
+    uid: 5000
+    gid: 5000
+    home: "{{ mail_base }}/{{ mail_domain }}/sarastro"
+  - name: jan
+    email: "jan@{{ mail_domain }}"
+    uid: 5000
+    gid: 5000
+    home: "{{ mail_base }}/{{ mail_domain }}/jan"
+
+# Postfix
+postfix_hostname: "{{ mail_domain }}"
+postfix_vmailbox:
+  "papageno@{{ mail_domain }}": "{{ mail_domain }}/papageno/"
+  "tamino@{{ mail_domain }}": "{{ mail_domain }}/tamino/"
+  "sarastro@{{ mail_domain }}": "{{ mail_domain }}/sarastro/"
+  "jan@{{ mail_domain }}": "{{ mail_domain }}/jan/"
+
+# Dovecot auth: passwd-file with SHA512-CRYPT hashes
+# Generate with: doveadm pw -s SHA512-CRYPT -p "password"
+dovecot_users: {}
+# Example (put in vault.yml):
+# dovecot_users:
+#   "papageno@{{ mail_domain }}": "{SHA512-CRYPT}..."
+#   "jan@{{ mail_domain }}": "{SHA512-CRYPT}..."
+
+# Dovecot LMTP socket
+dovecot_lmtp_socket: /var/spool/postfix/private/dovecot-lmtp
+dovecot_auth_socket: /var/spool/postfix/private/auth
+
+# Pamina agent daemon
+pamina_path: /opt/pamina
+pamina_user_email: "jan@{{ mail_domain }}"
+
+# DeepSeek API key — put in vault.yml
+deepseek_api_key: "{{ vault_deepseek_api_key | default('CHANGEME') }}"
+
+# Vestige
+vestige_port: 3928
+vestige_data_dir: /root/.local/share/core
+# vestige_auth_token: put in vault.yml
